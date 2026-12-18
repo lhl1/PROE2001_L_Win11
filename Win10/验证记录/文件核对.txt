@@ -1,0 +1,8 @@
+2026-12-18T11:15:43
+Source manifest SHA256  c5695679511f5d968cb2ab72f42903cf389b405e317ff745ccfe412bc52e3d6f
+D:\3DS_MAX\20261218_creo2001\pre2001\PROE2001_backup_20261218_1046\PROE2001: 24315 original files, 381219404 bytes, all SHA256, mtimes, attributes match. All original folders present. 0 extra files.
+D:\3DS_MAX\20261218_creo2001\pre2001\PROE2001: 24315 original files, 381219404 bytes, all SHA256, mtimes, attributes match. All original folders present. 0 extra files.
+D:\3DS_MAX\20261218_creo2001\pre2001\PROE2001_Win10: 24315 original files, 381219404 bytes, all SHA256, mtimes, attributes match. All original folders present. 35 extra files.
+Name server copy: 0xE520..0xE523  00 00 00 40 -> 80 3a 09 00, no other byte differs.
+Original CAD executable SHA256  1be08ad9613359b5381cb1cb0575d6ff6cf69be7b9b0ae7df9559c9c8506672f
+Windows launcher SHA256  1be7f241750439881349df564a63e80ad81a1b0816880731aacce3ffca02b0f9

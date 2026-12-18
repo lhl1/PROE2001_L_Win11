@@ -1,0 +1,24 @@
+# PTC proprietary files, licenses, and user CAD data (NEVER commit)
+license.dat
+*.stl
+*.prt
+*.prt.*
+*.asm
+*.asm.*
+*.drw
+*.drw.*
+xtop.exe
+nmsd.exe
+Win10/nmsd_2001280.exe
+Win10/ptc-image.txt
+
+# Build intermediates & runtime logs
+Win10/glcompat/build/
+std.out
+trail.txt*
+*.log
+*.bak
+*.o
+*.a
+*.exp
+*.def

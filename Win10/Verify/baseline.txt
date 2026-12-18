@@ -1,0 +1,599 @@
+loaded EXERCISE1_1
+failed 0
+rel 0.0012
+abs null
+features 4
+dims 4
+dim 0 d0 90.0
+dim 1 d1 30.0
+dim 2 d2 30.0
+dim 3 d3 60.0
+volume 6932216.311616087
+area 372795.8366358321
+density 1.0
+mass 6932216.311616087
+center 0.0
+center 73.3245782490696
+center 0.0
+END
+regenerated EXERCISE1_1
+failed 0
+rel 0.0012
+abs null
+features 4
+dims 4
+dim 0 d0 90.0
+dim 1 d1 30.0
+dim 2 d2 30.0
+dim 3 d3 60.0
+volume 6932216.311616087
+area 372795.8366358321
+density 1.0
+mass 6932216.311616087
+center 0.0
+center 73.3245782490696
+center 0.0
+END
+loaded EXERCISE1_2
+failed 0
+rel 0.0012
+abs null
+features 4
+dims 2
+dim 0 d0 0.0
+dim 1 d1 19.95123901531846
+volume 8931247.642786749
+area 262259.8316403078
+density 1.0
+mass 8931247.642786749
+center 0.0
+center 0.0
+center 0.0
+END
+regenerated EXERCISE1_2
+failed 0
+rel 0.0012
+abs null
+features 4
+dims 2
+dim 0 d0 0.0
+dim 1 d1 19.95123901531846
+volume 8931247.642786749
+area 262259.8316403078
+density 1.0
+mass 8931247.642786749
+center 0.0
+center 0.0
+center 0.0
+END
+loaded EXERCISE1
+failed 0
+rel 0.0012
+abs null
+features 6
+dims 0
+volume 2.2795680266018923E7
+area 1007851.504911972
+density 1.0
+mass 2.2795680266018923E7
+center 0.0
+center 0.0
+center 0.0
+END
+regenerated EXERCISE1
+failed 0
+rel 0.0012
+abs null
+features 6
+dims 0
+volume 2.2795680266018923E7
+area 1007851.504911972
+density 1.0
+mass 2.2795680266018923E7
+center 0.0
+center 0.0
+center 0.0
+END
+loaded NCMDL_BAR
+failed 0
+rel 0.0012
+abs null
+features 5
+dims 6
+dim 4 d4 0.0
+dim 5 d5 0.0
+dim 6 d6 0.0
+dim 7 d7 0.0
+dim 8 d8 6.0
+dim 9 d9 5.0
+volume 141.37166941154067
+area 150.79644737231
+density 1.0
+mass 141.37166941154067
+center 0.0
+center 0.0
+center 0.0
+END
+regenerated NCMDL_BAR
+failed 0
+rel 0.0012
+abs null
+features 5
+dims 6
+dim 4 d4 0.0
+dim 5 d5 0.0
+dim 6 d6 0.0
+dim 7 d7 0.0
+dim 8 d8 6.0
+dim 9 d9 5.0
+volume 141.37166941154067
+area 150.79644737231
+density 1.0
+mass 141.37166941154067
+center 0.0
+center 0.0
+center 0.0
+END
+changed NCMDL_BAR
+failed 0
+rel 0.0012
+abs null
+features 5
+dims 6
+dim 4 d4 0.0
+dim 5 d5 0.0
+dim 6 d6 0.0
+dim 7 d7 0.0
+dim 8 d8 8.0
+dim 9 d9 5.0
+volume 251.32741228718336
+area 226.19467105846508
+density 1.0
+mass 251.32741228718336
+center 0.0
+center 0.0
+center 0.0
+END
+restored NCMDL_BAR
+failed 0
+rel 0.0012
+abs null
+features 5
+dims 6
+dim 4 d4 0.0
+dim 5 d5 0.0
+dim 6 d6 0.0
+dim 7 d7 0.0
+dim 8 d8 6.0
+dim 9 d9 5.0
+volume 141.37166941154067
+area 150.79644737231
+density 1.0
+mass 141.37166941154067
+center 0.0
+center 0.0
+center 0.0
+END
+loaded NCMDL_BILLET
+failed 0
+rel 0.0012
+abs null
+features 5
+dims 8
+dim 3 d3 0.0
+dim 4 d4 0.0
+dim 5 d5 2.0
+dim 6 d6 3.0
+dim 7 d7 0.0
+dim 8 d8 0.0
+dim 9 d9 5.0
+dim 10 d10 5.0
+volume 30.0
+area 62.0
+density 1.0
+mass 30.0
+center 0.0
+center 0.0
+center 0.0
+END
+regenerated NCMDL_BILLET
+failed 0
+rel 0.0012
+abs null
+features 5
+dims 8
+dim 3 d3 0.0
+dim 4 d4 0.0
+dim 5 d5 2.0
+dim 6 d6 3.0
+dim 7 d7 0.0
+dim 8 d8 0.0
+dim 9 d9 5.0
+dim 10 d10 5.0
+volume 30.0
+area 62.0
+density 1.0
+mass 30.0
+center 0.0
+center 0.0
+center 0.0
+END
+changed NCMDL_BILLET
+failed 0
+rel 0.0012
+abs null
+features 5
+dims 8
+dim 3 d3 0.0
+dim 4 d4 0.0
+dim 5 d5 2.5
+dim 6 d6 3.0
+dim 7 d7 0.0
+dim 8 d8 0.0
+dim 9 d9 5.0
+dim 10 d10 5.0
+volume 37.5
+area 70.0
+density 1.0
+mass 37.5
+center 0.0
+center 0.0
+center 0.0
+END
+restored NCMDL_BILLET
+failed 0
+rel 0.0012
+abs null
+features 5
+dims 8
+dim 3 d3 0.0
+dim 4 d4 0.0
+dim 5 d5 2.0
+dim 6 d6 3.0
+dim 7 d7 0.0
+dim 8 d8 0.0
+dim 9 d9 5.0
+dim 10 d10 5.0
+volume 30.0
+area 62.0
+density 1.0
+mass 30.0
+center 0.0
+center 0.0
+center 0.0
+END
+loaded EXERCISE4
+failed 0
+rel 0.0012
+abs null
+features 10
+dims 6
+dim 0 d0 296.56031602019834
+dim 1 d1 359.8265167711741
+dim 2 d2 145.95161034356997
+dim 3 d3 169.23708700885993
+dim 4 d4 142.67393086176062
+dim 5 d5 216.52250363814
+volume 1.5224773045911849E7
+area 400719.1102527058
+density 1.0
+mass 1.5224773045911849E7
+center -2.3285476665292038
+center 71.33696543088031
+center -10.67617137672713
+END
+regenerated EXERCISE4
+failed 0
+rel 0.0012
+abs null
+features 10
+dims 6
+dim 0 d0 296.56031602019834
+dim 1 d1 359.8265167711741
+dim 2 d2 145.95161034356997
+dim 3 d3 169.23708700885993
+dim 4 d4 142.67393086176062
+dim 5 d5 216.52250363814
+volume 1.5224773045911849E7
+area 400719.1102527058
+density 1.0
+mass 1.5224773045911849E7
+center -2.3285476665292038
+center 71.33696543088031
+center -10.67617137672713
+END
+loaded MS4
+failed 0
+rel 0.0012
+abs null
+features 19
+dims 20
+dim 0 d0 0.0
+dim 1 d1 0.0
+dim 2 d2 4.0
+dim 3 d3 41.0
+dim 5 d5 1.0
+dim 6 d6 0.0
+dim 7 d7 0.0
+dim 9 d9 4.0
+dim 10 d10 22.4
+dim 11 d11 9.0
+dim 13 d13 1.0
+dim 14 d14 1.0
+dim 15 d15 1.0
+dim 16 d16 45.0
+dim 17 d17 18.0
+dim 18 d18 1.5
+dim 19 d19 90.0
+dim 23 d23 1.0
+dim 24 d24 2.5
+dim 25 d25 0.0
+volume 2049.365607691741
+area 1114.949646055587
+density 1.0
+mass 2049.365607691741
+center 0.0
+center 0.0
+center 0.11331119059785331
+END
+regenerated MS4
+failed 0
+rel 0.0012
+abs null
+features 19
+dims 20
+dim 0 d0 0.0
+dim 1 d1 0.0
+dim 2 d2 4.0
+dim 3 d3 41.0
+dim 5 d5 1.0
+dim 6 d6 0.0
+dim 7 d7 0.0
+dim 9 d9 4.0
+dim 10 d10 22.4
+dim 11 d11 9.0
+dim 13 d13 1.0
+dim 14 d14 1.0
+dim 15 d15 1.0
+dim 16 d16 45.0
+dim 17 d17 18.0
+dim 18 d18 1.5
+dim 19 d19 90.0
+dim 23 d23 1.0
+dim 24 d24 2.5
+dim 25 d25 0.0
+volume 2049.365607691741
+area 1114.949646055587
+density 1.0
+mass 2049.365607691741
+center 0.0
+center 0.0
+center 0.11331119059785331
+END
+loaded PH_6
+failed 0
+rel 0.0012
+abs null
+features 13
+dims 15
+dim 0 d0 0.0
+dim 1 d1 0.0
+dim 2 d2 12.0
+dim 3 heigth 32.0
+dim 4 d4 0.0
+dim 5 d5 0.0
+dim 6 d6 10.0
+dim 7 probehead_dim 4.0
+dim 9 d9 0.19999999999999998
+dim 10 d10 0.0
+dim 11 d11 0.0
+dim 12 d12 6.0
+dim 13 d13 1.5
+dim 14 d14 0.5
+dim 15 d15 1.5
+volume 15816.334869197339
+area 3539.4406715476753
+density 1.0
+mass 15816.334869197339
+center 0.0
+center 14.665549122434149
+center 0.0
+END
+regenerated PH_6
+failed 0
+rel 0.0012
+abs null
+features 13
+dims 15
+dim 0 d0 0.0
+dim 1 d1 0.0
+dim 2 d2 12.0
+dim 3 heigth 32.0
+dim 4 d4 0.0
+dim 5 d5 0.0
+dim 6 d6 10.0
+dim 7 probehead_dim 4.0
+dim 9 d9 0.19999999999999998
+dim 10 d10 0.0
+dim 11 d11 0.0
+dim 12 d12 6.0
+dim 13 d13 1.5
+dim 14 d14 0.5
+dim 15 d15 1.5
+volume 15816.334869197339
+area 3539.4406715476753
+density 1.0
+mass 15816.334869197339
+center 0.0
+center 14.665549122434149
+center 0.0
+END
+loaded SINGTIP2
+failed 0
+rel 0.0012
+abs null
+features 7
+dims 9
+dim 0 d0 0.0
+dim 1 d1 0.0
+dim 2 d2 12.0
+dim 3 d3 2.0
+dim 4 d4 1.0
+dim 5 d5 7.0
+dim 7 d7 2.0
+dim 8 slen 20.0
+dim 10 d10 12.0
+volume 179.55678730751734
+area 236.18740098352345
+density 1.0
+mass 179.55678730751734
+center 0.0
+center 0.9757553975027435
+center 0.0
+END
+regenerated SINGTIP2
+failed 0
+rel 0.0012
+abs null
+features 7
+dims 9
+dim 0 d0 0.0
+dim 1 d1 0.0
+dim 2 d2 12.0
+dim 3 d3 2.0
+dim 4 d4 1.0
+dim 5 d5 7.0
+dim 7 d7 2.0
+dim 8 slen 20.0
+dim 10 d10 12.0
+volume 179.55678730751734
+area 236.18740098352345
+density 1.0
+mass 179.55678730751734
+center 0.0
+center 0.9757553975027435
+center 0.0
+END
+loaded TP25WAY
+failed 0
+rel 0.0012
+abs null
+features 17
+dims 33
+dim 0 d0 0.0
+dim 1 d1 0.0
+dim 2 d2 9.0
+dim 3 touchprobe_length 48.0
+dim 4 d4 1.5
+dim 5 d5 3.0
+dim 6 d6 0.7999999999999999
+dim 7 d7 1.0
+dim 8 d8 0.0
+dim 9 d9 0.0
+dim 10 d10 0.6
+dim 11 d11 2.6999999999999997
+dim 12 d12 2.0
+dim 13 d13 1.0
+dim 14 d14 0.14
+dim 15 d15 0.15
+dim 17 d17 0.0
+dim 18 d18 0.0
+dim 19 d19 9.0
+dim 20 d20 5.3999999999999995
+dim 21 d21 1.2999999999999998
+dim 22 d22 1.7999999999999998
+dim 23 d23 0.0
+dim 24 d24 0.0
+dim 25 d25 2.0
+dim 26 d26 0.0
+dim 27 d27 0.0
+dim 28 d28 0.0
+dim 29 d29 1.5
+dim 30 d30 75.0
+dim 31 d31 75.0
+dim 32 d32 0.0
+dim 34 d34 0.0
+volume 12123.152739056715
+area 3162.438426114012
+density 1.0
+mass 12123.152739056715
+center 0.0
+center -24.078650399327774
+center 0.0
+END
+regenerated TP25WAY
+failed 0
+rel 0.0012
+abs null
+features 17
+dims 33
+dim 0 d0 0.0
+dim 1 d1 0.0
+dim 2 d2 9.0
+dim 3 touchprobe_length 48.0
+dim 4 d4 1.5
+dim 5 d5 3.0
+dim 6 d6 0.7999999999999999
+dim 7 d7 1.0
+dim 8 d8 0.0
+dim 9 d9 0.0
+dim 10 d10 0.6
+dim 11 d11 2.6999999999999997
+dim 12 d12 2.0
+dim 13 d13 1.0
+dim 14 d14 0.14
+dim 15 d15 0.15
+dim 17 d17 0.0
+dim 18 d18 0.0
+dim 19 d19 9.0
+dim 20 d20 5.3999999999999995
+dim 21 d21 1.2999999999999998
+dim 22 d22 1.7999999999999998
+dim 23 d23 0.0
+dim 24 d24 0.0
+dim 25 d25 2.0
+dim 26 d26 0.0
+dim 27 d27 0.0
+dim 28 d28 0.0
+dim 29 d29 1.5
+dim 30 d30 75.0
+dim 31 d31 75.0
+dim 32 d32 0.0
+dim 34 d34 0.0
+volume 12123.152739056715
+area 3162.438426114012
+density 1.0
+mass 12123.152739056715
+center 0.0
+center -24.078650399327774
+center 0.0
+END
+loaded FIXED_SING_TIP
+failed 0
+rel 0.0012
+abs null
+features 4
+dims 0
+volume 30168.410003253306
+area 8053.016144700797
+density 1.0000000000000002
+mass 30168.410003253313
+center 0.0
+center -0.23741284292173592
+center 0.0
+END
+regenerated FIXED_SING_TIP
+failed 0
+rel 0.0012
+abs null
+features 4
+dims 0
+volume 30168.410003253306
+area 8053.016144700797
+density 1.0000000000000002
+mass 30168.410003253313
+center 0.0
+center -0.23741284292173592
+center 0.0
+END
+PASS

@@ -1,0 +1,126 @@
+Pro/ENGINEER 2001（2001280）Windows 10/11 图形性能优化与验收报告（署名：LHL）
+项目主页：https://github.com/lhl1/PROE2001_L_Win11
+日期：2026-12-18
+目标目录：D:\3DS_MAX\20261218_creo2001\pre2001\PROE2001_Win10-gemini
+测试环境：Windows 10 专业版 x64 19045 | Intel i5-12400F | NVIDIA GeForce RTX 3050（驱动 610.47）| 本机双屏（3840x2160 + 1920x1080）
+测试模型：D:\3DS_MAX\20261218_creo2001\pre2001\01.stl（42,920,834 字节，858,415 三角面，1,289,020 条边，SHA-256: 5C34AC21DCA818FAF91A1C0D5C5BDBF175BDE91042E0904E61AA98A4BB6DA92A）
+
+一、根因定位（基于 xtop.exe 反汇编与 OpenGL 实时剖析）
+
+1. 双屏硬编码 OpenGL 熔断（导致拖拽/缩放降级为 1.3 FPS 软件 GDI）
+   - xtop.exe 在 ogl_init (0x457c30 -> 0x457c40) 调用 0x434df0 -> 0x700053(0x50 = SM_CMONITORS)。
+   - 当显示器数量 > 1 时直接跳转到 0x45842a 返回 0，调用方 0x45507f 强制切换为 WIN32_GDI（即使显式配置 graphics opengl 或 -g:opengl 亦无效）。
+   - 0x700053 通过 InitMultipleMonitorStubs (0x6fff7b) 调用 GetProcAddress(USER32, "GetSystemMetrics")。
+
+2. 单缓冲 PFD 要求 PFD_SUPPORT_GDI 导致回退至 1996 年 CPU 软件 OpenGL（99.993% 绘制走软件渲染）
+   - xtop.exe 在 0x458020 枚举单缓冲像素格式时强制检查 PFD_SUPPORT_GDI (0x10)。
+   - 在 Windows 10 NVIDIA 驱动下无硬件 ICD 格式带此标志，导致单缓冲上下文选中 PFD #181（Microsoft GDI Generic 1.1.0 CPU 软件光栅化）。
+   - Stage 1 剖析日志实测：sw_begins = 3,867,475 vs hw_begins = 288（99.993% 的几何绘制仍在 CPU 上软件光栅化）。
+
+3. GL_FRONT 前缓冲每图元 glFlush() 风暴引发 Windows 10 DWM 合成阻塞
+   - xtop.exe 在 0x45bf58 (SwapBuffers 后) 切回 glDrawBuffer(GL_FRONT)，随后在 41 处图元绘制函数末尾高频调用 glFlush()。
+   - Stage 1 实测单次会话调用 glFlush(FRONT) 达 3,867,163 次（仅 glFlush 耗时 18.23 秒），在 Windows 10 常驻 DWM 合成器下造成选中/取消高亮 6~10 秒逐线卡顿。
+
+二、解决方案（零修改原版核心，完全进程隔离）
+
+新增轻量级 32 位原生 OpenGL 兼容层（源码位于 Win10\glcompat\，编译产物为 i486_nt\obj\opengl32.dll，仅 59.9 KB，零 CRT 依赖，导出全部 368 个系统 opengl32.dll 接口）：
+1. 仅当启动器设置 PROE_GL_COMPAT=1 时生效（--stock-gl 可一键透传回退原版系统行为）。
+2. IAT 拦截 xtop.exe 的 GetProcAddress("USER32", "GetSystemMetrics") 与 GetSystemMetrics(SM_CMONITORS)，仅对本进程返回 1，在不拔线、不改系统双屏拓扑的前提下解锁原生硬件 OpenGL。
+3. IAT 拦截 GDI32!SetPixelFormat：当检测到请求的是 PFD_GENERIC_FORMAT（Microsoft GDI Generic 软件渲染）时，自动升级为同单/双缓冲类型的 NVIDIA RTX 3050 硬件 ICD 像素格式（实测 hw_begins = 3,868,638，sw_begins = 0，100% 硬件加速）。
+4. DWM 前缓冲刷新合并：在 GL_FRONT 模式下以 16 ms 周期合并高频 glFlush()（3,867,277 次合并为 216 次实际刷新，耗时从 18,229 ms 降至 0.21 ms），并在 glDrawBuffer 切换、SwapBuffers、glFinish、glReadPixels、wglMakeCurrent 以及消息循环（GetMessage/PeekMessage）空闲前强制尾刷，确保零残影、零漏绘。
+5. 默认设置 wglSwapIntervalEXT(0) 避免与 Windows 10 DWM 合成器双重垂直同步等待。
+6. 参考 Creo 9 与 Mesa3D 调研结论：Creo 9 为 64 位架构仅继续复用其光栅图像工具 convert_image.exe；兼容层同时预留 PROE_GL_BACKEND 环境变量接口可随时挂载外部 32 位 Mesa3D（Zink/D3D12）后端（本轮实测 GitHub CDN 下载 Mesa3D 26.3.2 返回空响应，而原生 RTX 3050 硬件 ICD + 59.9 KB 兼容层已实现 100% 硬件管线与 0.21 ms 刷新开销，无须引入 80 MB 翻译层与着色器编译卡顿）。
+
+三、双屏 01.stl（858,415 面）3 轮 A/B 实测数据对比
+
+指标（3 轮中位数）           | 原版双屏基线 (WIN32_GDI)   | 优化后 (RTX 3050 OPENGL)  | 提升倍数
+-----------------------------|----------------------------|---------------------------|---------
+实际图形后端                 | WIN32_GDI (CPU)            | OPENGL (100% RTX 3050 HW) | —
+整次会话总耗时               | 61,714 ms (61.6~62.1 s)    | 14,998 ms (14.95~15.04 s) | 4.11x
+纯图形耗时 (总耗时 - 导入)   | 54,921 ms                  | 8,038 ms                  | 6.83x
+首屏绘制 (first_draw)        | 1,923 ms (1916~1930 ms)    | 373 ms (371~402 ms)       | 5.16x
+点选高亮 (select_to_clear)   | 6,131 ms (6080~6177 ms)    | 275 ms (262~278 ms)       | 22.3x
+取消高亮 (clear_to_rep2)     | 7,288 ms (7151~7608 ms)    | 322 ms (321~356 ms)       | 22.6x
+动态旋转阶段 (spin_phase)    | 11,866 ms (11787~11884 ms) | 1,413 ms (1400~1424 ms)   | 8.40x
+滑块拖动中位帧间隔 (24 步)   | 788 ms (~1.3 FPS)          | 31 ms (~32.3 FPS)         | 25.4x
+glFlush(FRONT) 累计耗时      | — (Stage1 未优化: 18229ms) | 0.21 ms (合并 386.7 万次) | 86,800x
+
+四、视觉与工业精度验收结果
+
+1. 视觉截图检查：01.stl 初始着色、选中高亮（整件鲜红）、取消高亮（完全清除无残影）、重绘及 a4_drawing.drw 2D 工程图图框/标题栏/文字均清晰完整，无漏线、无闪烁、无残影。
+2. 核心文件完整性：Win10\core.sha256 全部 189 个原版文件（含 xtop.exe）0 改动，校验 100% PASS。
+3. 模型原件完整性：01.stl SHA-256 保持 5C34AC21DCA818FAF91A1C0D5C5BDBF175BDE91042E0904E61AA98A4BB6DA92A 不变，未做任何减面、焊点或容差改动。
+4. 自检与回归验证：
+   - ProE2001-Win10.exe --check ：PASS（退出码 0）
+   - ProE2001-Win10.exe --display-check ：PASS（退出码 0）
+   - Win10\Verify\VerifyGeometry.exe ：PASS（退出码 0，9 个零件 + 2 套装配基准数值与 baseline.txt 散列完全一致）
+   - 优化版保存 01.prt.1 原版 J-Link Inspect.class 核验：PASS，结果摘要 SHA-256 = A4C359E431D219CE44CDDC62F05CA44254060FD41CA640920AA0237895C0EDCA（与历史基准完全一致，2 个特征、0 个失败）。
+
+五、备份与视觉 A/B 复核及多上下文加固记录（2026-12-18 15:48）
+
+1. 完整备份目录：D:\3DS_MAX\20261218_creo2001\pre2001\PROE2001_Win10-gemini_backup_20261218_1540（24,365 个文件、364.63 MB，关键文件 SHA-256 校验全部一致）。
+2. 选中纯红 / 取消选中品红+黄边 A/B 实证：
+   - 原版未优化（STOCK / WIN32_GDI）与仅解锁 OpenGL（HW_NOOPT）下，点击 01.stl 同样整件变红（因 1,289,020 条边线均以 1px 红色高亮铺满轮廓），取消选中不重画时因 STL 输入特征为面组（Quilt），原版取消高亮会用默认面组色（品红内部边 + 黄色 2,795 条开放边界边）重绘线框覆盖视口；按重画（Ctrl+R）或拖动旋转即恢复灰色着色。
+   - 常规实体零件 exercise1_1.prt 在 STOCK 与 OPT 下的着色、选中红边高亮、取消选中截图逐像素一致。
+3. 兼容层加固（opengl32_compat.c -> opengl32.dll 60,928 B，SHA-256: B694A270CAFACF8F8EBD1C642129A8DFC2505BB54CDA84625870986B190ACAD0）：
+   - 将绘制缓冲追踪升级为按 HGLRC 上下文独立记录（区分单缓冲默认 GL_FRONT 与双缓冲默认 GL_BACK），防止多窗口/上下文切换时误跳单缓冲刷新。
+   - 补齐 glClear、glLogicOp 前置尾刷保护。
+   - 加固后复验：OPT_HARDENED（带 Trace）总耗时 15,276 ms、hw_begins=3,868,638 / sw_begins=0、glFlush(FRONT)=0.25 ms、滑块拖动 31 ms；--check / --display-check / VerifyGeometry.exe 全部 PASS（退出码 0）。
+
+六、Stage 3 深度图形优化（解决老 XP 更快之谜与压榨图形极限，2026-12-18 16:02）
+
+1. 新发现的 25 年历史级根因（GL_VERSION 解析缺陷）：
+   - 反汇编 xtop.exe（0x4585b7、0x5b1791、0x455620、0x455e1f）发现：Pro/E 2001 仅识别 "1.1" / "1.2" 开头的 GL_VERSION。
+   - 现代 RTX 3050 返回 "4.6.0 NVIDIA 610.47"，导致 xtop.exe 将其误判为 1992 年的 OpenGL 1.0，禁用了顶点数组（glDrawArrays）、多边形偏移（glPolygonOffset）与纹理对象（glBindTexture），并切到极慢的 OpenGL 1.0 渲染虚表 0x45a740（老 Windows XP 驱动报 1.2 或导出 GL_EXT_vertex_array 因而自动走高速路径 0x45acc0）。
+2. Stage 3 三项深度优化（i486_nt\obj\opengl32.dll 78,848 B，SHA-256: F885F6B718207B414A20A4BA355DA615FED492C9C5FB723952BAE225F409DE72）：
+   - GL_VERSION 1.2 兼容报告（PROE_GL_VER12=1）：对常规参数化实体与曲面解锁原版 OpenGL 1.2 顶点数组（0x45acc0）、glPolygonOffset 与硬件纹理对象。
+   - 状态安全 GL_LINE_STRIP -> GL_LINES 顶点数组合批器（PROE_GL_BATCH=1）：将 3,867,127 次零散 glBegin(GL_LINE_STRIP) 合批为 10,615 次 glDrawArrays(GL_LINES)，glEnd 耗时从 80.57 ms 降至 0.13 ms（提速 620x）。
+   - 1 ms 高精度多媒体时钟（PROE_GL_TIMER1=1，timeBeginPeriod(1)）：消除 Windows 10 默认 15.6 ms 时钟量化延迟。
+3. 性能极限剖析（S3_BATCH_TRACE / S3_BATCH_NOTRACE）：
+   - 整次会话 OpenGL 驱动与 DWM 自身开销合计仅 5.14 ms（glEnd 0.13 ms + glFlush 0.19 ms + SwapBuffers 4.82 ms，占比 0.03%），图形管线已无剩余瓶颈。
+   - 858,415 面 01.stl 真帧率达 37.1 FPS（27.0 ms/帧），选中高亮 261 ms、取消高亮 326 ms；剩余 99.97% 耗时完全落在 xtop.exe 自身 2001 年单线程 x86 CPU 循环（每帧遍历 257.5 万顶点，约 10.5 ns/顶点，已达物理极限）。
+4. 全量验收：
+   - 视觉截图（01.stl 着色/高亮/重画 + exercise1_1.prt 着色/选中）：全部清晰完整。
+   - --check / --display-check / VerifyGeometry.exe：全部 PASS（退出码 0）。
+   - Stage 3 保存的 01.prt.1 原版 J-Link Inspect.class 核验：PASS，SHA-256 = A4C359E431D219CE44CDDC62F05CA44254060FD41CA640920AA0237895C0EDCA。
+   - Win10\core.sha256 全部 189 个原版核心文件 0 改动。
+
+
+七、Stage 4C 终极突破：参考 Creo 9.0.2.0 架构引入 GPU VBO 显存驻留缓存（2026-12-18 16:28）
+
+1. 参考 Creo 9.0.2.0（D:\Program Files\PTC\Creo 9.0.2.0\Common Files\x86e_win64\obj\xtop.exe）的架构启示：
+   - Creo 9.0.2.0 为 64 位架构（pgltoolkit_sh.dll / MtPglDB），无法直接链接到 32 位 Pro/E 2001；但其核心性能飞跃源于「保留模式 GPU 显存驻留」（静态网格仅首次上传至 GPU VRAM，后续旋转/拖动直接单次 Draw Call 渲染，不再每帧由 CPU 逐顶点提交）。
+   - 通过在 opengl32.dll 中追踪 glBegin(GL_TRIANGLES) 调用返回地址，100% 精确定位出 01.stl 全部 858,415 面着色的唯一热点函数为 xtop.exe 的 0x45ACC0（返回地址 0x0045AE21，每帧执行 1 次，共提交 257.5 万顶点/帧，且因 xtop.exe 在初始化早期拷贝虚表导致外部修改全局虚表无法拦截）。
+2. Stage 4C 实现（i486_nt\obj\opengl32.dll 89,600 B，SHA-256: 66CA49FED117A1E7C95832D65C074629126EEC61D325FE0568465B4D2E35DAF9，仅依赖 KERNEL32.dll / GDI32.dll）：
+   - 仅在运行时内存中（零改动磁盘 xtop.exe，--stock-gl 或 PROE_GL_VBO=0 完全不触碰）对 0x45ACC0 的 6 字节位置无关入口序言（55 8B EC 83 EC 18）建立 11 字节安全跳板（Trampoline），经精确版本字节校验后将非纹理三角网格路由至 GPU VBO LRU 缓存（32 槽位、256 MB 显存上限、252 KB 静态分块流式上传，零 32 位进程堆分配）。
+   - 严格复刻 0x45AE48 / 0x45AE9C 的 (v0, v2, v1) 绕序与平面/平滑法线，并以 64 位 FNV-1a 采样哈希校验数据变更（几何一改即自动重建 VBO），wglDeleteContext 时自动释放显存。
+3. 双屏 01.stl（858,415 面）三阶段终极实测对比（3 轮中位数 + Trace 剖析）：
+
+指标                         | 原版双屏基线 (WIN32_GDI) | Stage 3 (线批+GL1.2) | Stage 4C (GPU VBO 驻留) | 总提升倍数
+-----------------------------|--------------------------|----------------------|-------------------------|-----------
+真实着色帧耗时 / 实时帧率    | ~788 ms (~1.3 FPS)       | 26.8 ms (~37.3 FPS)  | 5.89 ms (~170 FPS)      | ~130x
+滑块拖动中位帧间隔 (24 步)   | 788 ms                   | 31 ms                | 14 ms (0~15 ms)         | 56.3x
+动态旋转阶段 (spin_phase)    | 11,866 ms                | 1,440 ms             | 1,131 ms (渲染 3.7x 帧) | 10.5x
+点选高亮 (select_to_clear)   | 6,131 ms                 | 264 ms               | 265 ms                  | 23.1x
+取消高亮 (clear_to_rep2)     | 7,288 ms                 | 326 ms               | 354 ms                  | 20.6x
+首屏绘制 (first_draw)        | 1,923 ms                 | 390 ms               | 388 ms                  | 5.0x
+整次会话纯图形耗时           | 54,921 ms                | 7,950 ms             | 7,025 ms (540 帧 vs 147)| 7.8x
+VBO 缓存实测 (S4C_TRACE)     | —                        | —                    | 547 命中 / 2 上传 (99.6%)| 4.71 亿三角面仅耗时 0.70 ms（120 MB VRAM）
+
+4. Stage 4C 全量工业精度与视觉验收（全部 PASS）：
+   - 视觉截图复核（OPT_1_initial / OPT_2_selected / OPT_4_after_repaint / SOLID_OPT_1_shaded / SOLID_OPT_2_selected）：01.stl 与参数化零件 exercise1_1.prt 的光照、法线、着色与红边高亮与原版完全一致，无破面、无倒法线、无残影。
+   - ProE2001-Win10.exe --check ：PASS（退出码 0）
+   - ProE2001-Win10.exe --display-check ：PASS（退出码 0）
+   - Win10\Verify\VerifyGeometry.exe ：PASS（退出码 0）
+   - S4C_3 保存的 01.prt.1 原版 J-Link Inspect.class 核验：PASS，结果摘要 SHA-256 = A4C359E431D219CE44CDDC62F05CA44254060FD41CA640920AA0237895C0EDCA（2 个特征、0 个失败）。
+   - Win10\core.sha256 全部 189 个原版核心文件 0 改动；01.stl SHA-256（5C34AC21DCA818FAF91A1C0D5C5BDBF175BDE91042E0904E61AA98A4BB6DA92A）完好无损。
+
+
+八、默认快捷键配置与软件署名（2026-12-18 16:38，署名：LHL）
+
+1. 默认快捷键与配置（文件1）：
+   - 已原样附带并安装至 text\config.pro（系统默认自动加载）与根目录 config.pro（根目录留存副本），纯 ASCII 无 BOM、CRLF 格式，完整保留全部 mapkey 快捷键与配置项顺序，并将原不可用的 D:\proe2001chs\templates\ 路径自动改为便携路径 $PRO_DIRECTORY\templates\mmns_asm_design.asm / mmns_part_solid.prt。
+2. 软件署名「LHL」：
+   - 运行窗口标题栏：通过 opengl32.dll 内存 IAT 拦截 SetWindowTextA/W，在主窗口标题栏自动显示「Pro/ENGINEER 2001 [LHL]」（实测截图确认显示 `01 (活动的) - Pro/ENGINEER 2001 [LHL]` 与 `EXERCISE1_1 (活动的) - Pro/ENGINEER 2001 [LHL]`，磁盘原版 xtop.exe 零改动）。
+   - 启动器 PE 文件属性与日志：ProE2001-Win10.exe 详细信息已写入 CompanyName=LHL、ProductName=Pro/ENGINEER 2001 Win10 (LHL)、LegalCopyright=LHL，运行日志与弹窗标题均带 LHL 署名。
+   - 回归验证：S4C_LHL_CHECK（TOTAL_MS 11,302 ms、滑块 15 ms、PASS）、VisualAB 截图、--check（0）、--display-check（0）、VerifyGeometry.exe（0）、core.sha256（189/189，0 差异）全部通过。
