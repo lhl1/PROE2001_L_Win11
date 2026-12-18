@@ -17,8 +17,11 @@ Win10/ptc-image.txt
 # Build intermediates & runtime logs
 Win10/glcompat/build/
 std.out
+std.err
 trail.txt*
 *.log
+*.log.*
+*.inf.*
 *.bak
 *.o
 *.a

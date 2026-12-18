@@ -1,4 +1,4 @@
-! Pro/ENGINEER 2001 Default Shortcuts & Config | By LHL | https://github.com/lhl1/PROE2001_L_Win11
+! Pro/ENGINEER 2001 Default Config & Shortcuts (configL) | By LHL | https://github.com/lhl1/PROE2001_L_Win11
 menu_translation both
 template_designasm $PRO_DIRECTORY\templates\mmns_asm_design.asm
 template_solidpart $PRO_DIRECTORY\templates\mmns_part_solid.prt
@@ -81,3 +81,5 @@ mapkey(continued) ~ Select `appearance_mgr` `OSelectType`1  `Surfaces`;#SOLID SU
 mapkey(continued) @PAUSE_FOR_SCREEN_PICK;@PAUSE_FOR_SCREEN_PICK;#DONE;
 step_appearance_layers_groups yes
 max_animation_time 0
+pro_colormap_path $PRO_DIRECTORY\configL
+mdl_tree_cfg_file $PRO_DIRECTORY\configL\tree.cfg

@@ -161,7 +161,7 @@ internal static partial class Launcher
                     "- Windows 10/11 DWM 前缓冲刷新合并 & 线框合批\r\n" +
                     "- Creo 9 启发的 GPU VBO 显存驻留缓存 (~170 FPS)\r\n" +
                     "- 4GB 大地址空间模式 (xtop_laa.exe，支持 200 万面级超大 STL)\r\n" +
-                    "- 零改动磁盘原版 xtop.exe，内置默认快捷键 config.pro",
+                    "- 零改动磁盘原版 xtop.exe，默认从 \\configL 加载快捷键与界面配置",
                     "Pro/ENGINEER 2001 [LHL]", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 0;
             }
@@ -177,11 +177,14 @@ internal static partial class Launcher
         try {
             root=LegacyPath(Path.GetDirectoryName(Application.ExecutablePath),79);
             machine=Path.Combine(root,"i486_nt");
+            string cfg=Path.Combine(root,"configL");
+            if(!test && !rpc && Directory.Exists(cfg)) configDir=LegacyPath(cfg,120);
             string home=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             runDir=LegacyPath(Folder(Path.Combine(home,"ProE2001-W10",
                 DateTime.Now.ToString("yyyyMMdd-HHmmss-")+Process.GetCurrentProcess().Id)),110);
             log=Path.Combine(runDir,"run.log");
             Log("Pro/ENGINEER 2001 Win10/11 硬件优化版 | 署名: LHL | https://github.com/lhl1/PROE2001_L_Win11");
+            if(!String.IsNullOrEmpty(configDir)) Log("默认配置目录 "+configDir);
             Log("图形兼容层 " + (glCompat ? ("已启用 (硬件 OpenGL + DWM 刷新合并" + (glTrace ? " + 剖析日志" : "") + ")") : "已停用 (--stock-gl)"));
             CheckFiles();
             converter=ImageConverter();
@@ -196,8 +199,11 @@ internal static partial class Launcher
                 StartServer();
                 if(test) Verify(args[0]=="--display-check");
                 else if(args.Length==0) {
-                    string docs=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    Launch("",Folder(Path.Combine(docs,"ProE2001-2001280")));
+                    if(!String.IsNullOrEmpty(configDir)) Launch("",configDir);
+                    else {
+                        string docs=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                        Launch("",Folder(Path.Combine(docs,"ProE2001-2001280")));
+                    }
                 } else if(args.Length==1 && Directory.Exists(args[0])) Launch("",args[0]);
                 else if(args.Length==1 && File.Exists(args[0]) && Regex.IsMatch(Path.GetFileName(args[0]),
                     @"\A[a-zA-Z0-9_.-]+\.(?:prt|asm|drw)(?:\.[0-9]+)?\z",RegexOptions.IgnoreCase)) {

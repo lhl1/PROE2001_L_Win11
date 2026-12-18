@@ -53,7 +53,7 @@ Pro/ENGINEER 2001 是一款诞生于 2001 年的精密工业 CAD 软件，在现
 1. 将本仓库中的以下文件复制到你的 Pro/ENGINEER 2001 根目录（建议先完整备份原目录）：
    - `ProE2001-Win10.exe`
    - `i486_nt\obj\opengl32.dll`
-   - `config.pro` 与 `text\config.pro`（默认快捷键与配置）
+   - `configL\` 目录（含默认快捷键 `config.pro`、工具栏 `config.win.16`、颜色表 `color.map`、模型树 `tree.cfg`）
    - `Win10\` 目录
    - `使用说明.txt`
 2. 如原版 `i486_nt\nms\nmsd.exe` 在 Win10/11 下启动即退，以及需启用 4 GB 大地址空间支持 200 万面级超大 STL，运行一次以下两条脚本（均基于你本地的原版文件生成独立副本，不改动原版核心）：
@@ -80,10 +80,11 @@ Pro/ENGINEER 2001 是一款诞生于 2001 年的精密工业 CAD 软件，在现
 
 ---
 
-## 四、内置默认快捷键（`config.pro` / `text/config.pro`）
+## 四、内置默认配置与快捷键（`\configL` 目录）
 
-已默认启用 `text\config.pro`（根目录 `config.pro` 保留同步副本），包含：
-- **基础设置**：`menu_translation both`（中英双语菜单）、便携公制模板路径（`$PRO_DIRECTORY\templates\mmns_asm_design.asm` / `mmns_part_solid.prt`）、`spin_with_part_entities yes`、`flip_arrow_scale 2`、`save_model_display shading_med`、`step_appearance_layers_groups yes`、`max_animation_time 0`（关闭视图切换动画延迟）。
+启动器默认从 **`\configL`** 目录自动加载全套配置（直接启动默认工作目录为 `\configL`，拖入其它模型/目录时通过进程级 `HOME` 自动继承）：
+- **`configL\config.pro`**：`menu_translation both`（中英双语菜单）、便携公制模板路径（`$PRO_DIRECTORY\templates\mmns_asm_design.asm` / `mmns_part_solid.prt`）、`pro_colormap_path $PRO_DIRECTORY\configL`、`mdl_tree_cfg_file $PRO_DIRECTORY\configL\tree.cfg`、`spin_with_part_entities yes`、`flip_arrow_scale 2`、`save_model_display shading_med`、`step_appearance_layers_groups yes`、`max_animation_time 0`。
+- **`configL\config.win.16` / `color.map` / `se.map` / `tree.cfg`**：自定义工具栏布局、颜色外观表与模型树列配置。
 - **常用 `mapkey` 快捷键**：`` ` ``（草绘视图）、`F1`（草绘参照）、`F4`（基准显示切换）、`F5`（创建特征）、`F6`（测量距离）、`F7`（全局干涉）、`F8`（拔模检查）、`1`（偏置曲面）、`2`（外观曲面着色）、`3`（外观管理器）、`z`（图层）、`e`（拉伸）、`q`（切口）、`r`（倒圆角）、`t`（倒角）、`g`（拔模）、`a`（替换）、`w`（复制曲面）、`s`（边界混合）、`f`（合并曲面）、`d`（实体化）、`v`（变换曲面）、`b`（修剪曲面）、`h`（自由曲面）、`y`（延伸曲面）、`u`（偏置实体面）、`i`（复合近似曲线）、`k`（对称约束）、`l`（中心线）。
 
 ---
@@ -119,9 +120,11 @@ PROE2001_L_Win11/
 ├── docs/
 │   └── TECHNICAL_IMPLEMENTATION.md    # 完整逆向分析与分阶段技术实现详解
 ├── 使用说明.txt                        # 终端用户中文使用说明
-├── config.pro                         # 默认快捷键配置文件（根目录副本）
-├── text/
-│   └── config.pro                     # Pro/E 2001 系统默认自动加载配置
+├── configL/                           # 默认配置目录（快捷键/工具栏/颜色/模型树）
+│   ├── config.pro                     # 默认快捷键 mapkey 与配置
+│   ├── config.win.16                  # 自定义工具栏布局
+│   ├── color.map / se.map             # 自定义外观颜色表
+│   └── tree.cfg                       # 自定义模型树列配置
 ├── ProE2001-Win10.exe                 # 预编译启动器（LHL）
 ├── i486_nt/obj/
 │   └── opengl32.dll                   # 预编译 32 位零 CRT OpenGL 加速层（LHL）

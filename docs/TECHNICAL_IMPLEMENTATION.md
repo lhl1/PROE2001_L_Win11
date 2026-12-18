@@ -114,9 +114,9 @@
 
 ## 第五章：默认快捷键集成与软件署名实现
 
-1. **默认快捷键 `config.pro`**：
-   - 同时放置于 `text\config.pro`（Pro/E 2001 全局默认配置路径，任意工作目录启动均自动加载）与根目录 `config.pro`（便携副本）。
-   - 采用纯 ASCII 无 BOM + CRLF 格式，完整保留全部 `mapkey` 定义顺序，并将模板路径改为便携环境变量 `$PRO_DIRECTORY\templates\mmns_asm_design.asm` / `mmns_part_solid.prt`。
+1. **默认配置目录 `\configL`**：
+   - 统一存放于 `\configL` 目录（`config.pro`、`config.win.16`、`color.map`、`se.map`、`tree.cfg`）。启动器 `Win10/Launcher.cs` 与 `Win10/Run.cs` 在正常启动时默认将其设为工作目录与进程级 `HOME`（测试模式 `--check`/`--display-check`/`VerifyGeometry` 仍保持隔离）。
+   - `configL\config.pro` 采用纯 ASCII 无 BOM + CRLF 格式，完整保留全部 `mapkey` 定义顺序，并将模板路径、颜色表与模型树配置统一绑定至 `$PRO_DIRECTORY\templates\...` 与 `$PRO_DIRECTORY\configL`。
 2. **软件署名与网址植入（`LHL` | `https://github.com/lhl1/PROE2001_L_Win11`）**：
    - **主窗口标题栏**：在 `opengl32_compat.c` 中通过 IAT 拦截 `USER32.dll!SetWindowTextA/W`，当标题包含 `"Pro/ENGINEER 2001"` 且尚未含 `"LHL"` 时自动追加 `" [LHL | github.com/lhl1/PROE2001_L_Win11]"`（纯栈缓冲、零 CRT、不改磁盘 `xtop.exe`）。
    - **PE 版本元数据与启动器界面**：在 `Win10/Launcher.cs` 写入 `AssemblyCompany` / `AssemblyProduct` / `AssemblyCopyright` / `AssemblyDescription`，在 `Win10/Run.cs` 启动日志、错误提示框与 `--about` 信息框中展示署名与项目主页。

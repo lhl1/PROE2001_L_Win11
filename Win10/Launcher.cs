@@ -21,7 +21,7 @@ using Microsoft.Win32;
 // This launcher is adjacent to the supplied program. It never writes to its installation.
 internal static partial class Launcher
 {
-    static string root, machine, runDir, work, log, converter;
+    static string root, machine, runDir, work, log, converter, configDir;
     static int port;
     static Process server;
     static bool test;
@@ -132,6 +132,7 @@ internal static partial class Launcher
         e["LANG"]=Encoding.Default.CodePage==936 ? "chinese_cn" : "usascii";
         e["W10_WORK"]=work;
         e["W10_IMAGE"]=converter;
+        if(!test && !String.IsNullOrEmpty(configDir)) e["HOME"]=configDir;
         if(glCompat) {
             e["PROE_GL_COMPAT"]="1";
             e["PROE_GL_OPT"]="1";

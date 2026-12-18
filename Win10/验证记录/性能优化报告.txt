@@ -140,3 +140,11 @@ VBO 缓存实测 (S4C_TRACE)     | —                        | —             
    - 完整导入 1,995,058 面、着色、高亮/取消、重画、旋转并保存 447.8 MB 的 07.prt.1，总耗时 34.5 秒，EXIT_CODE = 0，std.out 零错误。
    - 真实着色帧耗时 12.19 ms/帧（~82 FPS），VBO_Cache 46 命中 / 2 上传（9,576 万面仅耗时 0.08 ms，274 MB VRAM），glFlush(FRONT) 合并 8,985,874 次仅耗时 0.19 ms。
    - --check（0）、--display-check（0）、VerifyGeometry.exe（PASS，SHA-256 = B179B15338CAA3160FA6F53942CEB6F9DC6A19412F22337C10B7D727409F9DA7）、Win10\core.sha256（189/189，0 差异）全部通过。
+
+
+十、默认配置目录统一迁移至 \configL（2026-12-18 17:20）
+
+- 统一使用 \configL 文件夹存放全套个性化配置（config.pro 快捷键、config.win.16 工具栏布局、color.map / se.map 颜色方案、tree.cfg 模型树配置），并移除根目录与 text\ 下的冗余 config.pro 副本避免冲突。
+- Win10\Launcher.cs 与 Win10\Run.cs 默认在检测到 \configL 目录时将其设为默认启动工作目录与进程级 HOME（不改系统环境变量，--check / --display-check / VerifyGeometry 测试仍完全隔离）。
+- configL\config.pro 已修正模板路径为 $PRO_DIRECTORY\templates\... 并绑定 pro_colormap_path 与 mdl_tree_cfg_file 至 $PRO_DIRECTORY\configL。
+- 回归验证：--check（0）、--display-check（0）、Win10\core.sha256（189/189，0 差异）全部通过。
