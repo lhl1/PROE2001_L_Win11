@@ -42,7 +42,7 @@ Pro/ENGINEER 2001 是一款诞生于 2001 年的精密工业 CAD 软件，在现
 3. **按上下文追踪的 DWM 前缓冲刷新合并**：将 `GL_FRONT` 下 386.7 万次零散 `glFlush()` 按 16 ms 周期合并，并在 `GetMessage`/`PeekMessage`/`SwapBuffers`/`glDrawBuffer`/`glClear`/`glLogicOp`/`glReadPixels`/`wglMakeCurrent` 前强制尾刷，零残影、零漏绘。
 4. **修复 25 年历史级 `GL_VERSION` 解析缺陷（揭开“老 XP 更流畅”之谜）**：`xtop.exe`（`0x4585b7`/`0x5b1791`）仅识别 `"1.1"`/`"1.2"`，将现代驱动 `"4.6.0"` 误判为 OpenGL 1.0。返回 `"1.2.0 NVIDIA Compat"` 重新解锁 `0x45ACC0` 高速路径、`glPolygonOffset` 与硬件纹理对象。
 5. **状态安全 `GL_LINE_STRIP -> GL_LINES` 顶点数组合批器 + 1 ms 多媒体时钟**：将 386.7 万次线框绘制合批为 1.06 万次 `glDrawArrays(GL_LINES)`，`glEnd` 耗时从 `80.57 ms` 降至 `0.12 ms`（提速 620×）。
-6. **参考 Creo 9.0.2.0 的 GPU VBO 显存驻留缓存（`0x45ACC0` 6 字节内存跳板）**：在运行时内存中（磁盘 `xtop.exe` 零改动）对 `0x45ACC0` 建立 11 字节安全跳板，将静态三角网格以 252 KB 静态分块流式上传至 GPU VRAM（32 槽位 LRU，512 MB 显存上限，零 32 位进程堆分配），严格复刻 `(v0, v2, v1)` 绕序与平面/平滑法线，64 位 FNV-1a 采样哈希自动失效重建。
+6. **参考 Creo 9.0.2.0 的自适应 GPU VBO 显存驻留缓存（`0x45ACC0` 6 字节内存跳板）**：在运行时内存中（磁盘 `xtop.exe` 零改动）对 `0x45ACC0` 建立 11 字节安全跳板，将静态三角网格以 252 KB 静态分块流式上传至 GPU VRAM（**64 槽位 LRU**，按物理内存、显卡显存与剩余 32 位虚拟地址空间动态分配预算，32 GB RAM + 6 GB RTX 3050 自动分配 **1,024 MB**，并内置实时 32 位 VA 防溢出淘汰保护；支持 `PROE_GL_VRAM_MB` 手动覆盖至 2,048 MB）。
 7. **4 GB 大地址空间超大模型适配（`Win10/BuildXtopLaa.ps1` -> `xtop_laa.exe`）**：针对 200 万面级超大 STL（如 `07.stl`，95.13 MB，1,995,058 三角面）突破原版 2 GB 虚拟内存上限崩溃（`Serious error - out of virtual memory`）的问题，在不改动原版 `xtop.exe` 的前提下生成独立副本 `i486_nt\obj\xtop_laa.exe`（仅翻转 PE 头 `0x116` 处 1 比特 `IMAGE_FILE_LARGE_ADDRESS_AWARE`，代码字节 0 改动），实测 199.5 万面 `07.stl` 正常打开、约 **82 FPS** 流畅渲染并无错保存 447.8 MB `.prt.1`。
 
 ---
@@ -75,6 +75,7 @@ Pro/ENGINEER 2001 是一款诞生于 2001 年的精密工业 CAD 软件，在现
 | `ProE2001-Win10.exe --display-check` | 自动执行带图形界面的样件打开/保存/退出回放自检 |
 | `ProE2001-Win10.exe --about` | 查看软件署名（`LHL`）、项目主页与启用的优化特性 |
 | `PROE_GL_VBO=0` | 单独关闭 Stage 4C GPU VBO 显存缓存 |
+| `PROE_GL_VRAM_MB=<MB>` | 手动覆盖 VBO 显存上限（64–2048 MB；默认按物理内存与显存自动检测，32GB/6GB 下为 1024 MB） |
 | `PROE_GL_BATCH=0` | 单独关闭 Stage 3 `GL_LINE_STRIP` 线框合批 |
 | `PROE_GL_BACKEND=<路径>` | 预留接口：指定外部 32 位 Mesa3D（如 Zink / D3D12）`opengl32.dll` 作为底层后端 |
 

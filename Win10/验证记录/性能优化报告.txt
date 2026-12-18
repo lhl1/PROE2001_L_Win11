@@ -148,3 +148,16 @@ VBO 缓存实测 (S4C_TRACE)     | —                        | —             
 - Win10\Launcher.cs 与 Win10\Run.cs 默认在检测到 \configL 目录时将其设为默认启动工作目录与进程级 HOME（不改系统环境变量，--check / --display-check / VerifyGeometry 测试仍完全隔离）。
 - configL\config.pro 已修正模板路径为 $PRO_DIRECTORY\templates\... 并绑定 pro_colormap_path 与 mdl_tree_cfg_file 至 $PRO_DIRECTORY\configL。
 - 回归验证：--check（0）、--display-check（0）、Win10\core.sha256（189/189，0 差异）全部通过。
+
+
+十一、自适应物理内存/显存 GPU VBO 预算与实时 VA 防溢出保护（2026-12-18 18:22）
+
+1. 32 位地址空间上限说明：xtop.exe 为 32 位 x86 可执行文件，指针寻址数学极限为 2^32 = 4 GB；xtop_laa.exe（IMAGE_FILE_LARGE_ADDRESS_AWARE）已解锁 64 位 Windows 下完整 4 GB 用户态虚拟地址空间上限。
+2. 动态硬件自适应 VBO 显存预算（opengl32_compat.c -> opengl32.dll 93,184 B）：
+   - 缓存槽位由 32 扩展至 64；通过 GlobalMemoryStatusEx 与 GL_NVX_gpu_memory_info (0x9047/0x9049) / GL_ATI_meminfo (0x87FB) 动态读取本机物理内存、进程 VA 容量与物理显卡总/剩余显存。
+   - 非 LAA 2 GB 模式自动锁定安全上限 256 MB；4 GB LAA 模式下按物理显存 25% / 当前可用显存 40% 与物理内存分档自动扩展至最高 1,024 MB（1.0 GB），亦支持 PROE_GL_VRAM_MB 环境变量手动覆盖（64~2048 MB）。
+   - 每次上传 VBO 前实时检查剩余 32 位虚拟地址空间（ullAvailVirtual）：低于 768 MB 时自动收缩预算并 LRU 淘汰旧缓存，低于 384 MB 时跳过缓存直通绘制，从根源防止 VBO 挤占 32 位 VA 导致 OOM。
+3. 实测验证：
+   - 2 GB 非 LAA（S6_ADAPTIVE_TRACE）：phys_mb=32600 va_total_mb=2047 gpu_total_mb=6144 -> 自动选择 vbo_budget_mb=256，PASS。
+   - 4 GB LAA（ProE2001-Win10.exe --display-check --gl-trace）：phys_mb=32600 va_total_mb=4095 va_avail_mb=3606 gpu_total_mb=6144 gpu_avail_mb=3332 -> 自动选择 vbo_budget_mb=1024，exit=0。
+   - --check（0）、--display-check（0）、core.sha256（189/189，0 差异）全部通过。

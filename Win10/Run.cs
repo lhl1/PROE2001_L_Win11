@@ -159,8 +159,8 @@ internal static partial class Launcher
                     "核心特性:\r\n" +
                     "- 双屏原生硬件 OpenGL 解锁 & 硬件 ICD PFD 升级\r\n" +
                     "- Windows 10/11 DWM 前缓冲刷新合并 & 线框合批\r\n" +
-                    "- Creo 9 启发的 GPU VBO 显存驻留缓存 (~170 FPS)\r\n" +
-                    "- 4GB 大地址空间模式 (xtop_laa.exe，支持 200 万面级超大 STL)\r\n" +
+                    "- Creo 9 启发的自适应 GPU VBO 显存缓存 (按物理内存/显存动态分配至 1GB + 实时 VA 防溢出保护)\r\n" +
+                    "- 4GB 大地址空间模式 (xtop_laa.exe，32 位 x86 架构理论极限，支持 200 万面级超大 STL)\r\n" +
                     "- 零改动磁盘原版 xtop.exe，默认从 \\configL 加载快捷键与界面配置",
                     "Pro/ENGINEER 2001 [LHL]", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 0;

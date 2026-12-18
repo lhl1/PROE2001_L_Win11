@@ -5,7 +5,7 @@
 
 双击本目录的 ProE2001-Win10.exe（注意：若桌面旧快捷方式「ProE 2001 - 原版 Win10」仍指向旧目录 PROE2001_Win10，请改指本目录 PROE2001_Win10-gemini\ProE2001-Win10.exe）。
 默认已从 \configL 文件夹自动加载全套配置文件（config.pro 快捷键、config.win.16 工具栏布局、color.map 颜色表、tree.cfg 模型树列配置）；直接双击启动时默认工作目录即为 \configL，拖入其它目录或模型文件时也通过进程级 HOME 自动继承 \configL 配置。
-默认已启用本地 32 位 OpenGL 硬件图形兼容层（i486_nt\obj\opengl32.dll，零修改磁盘原版 xtop.exe）与 4GB 大地址空间模式（i486_nt\obj\xtop_laa.exe，由 Win10\BuildXtopLaa.ps1 从原版 xtop.exe 仅开启 LARGEADDRESSAWARE 位生成），自动解锁双屏硬件 OpenGL（RTX 3050）、将软件单缓冲 PFD 升级为硬件 ICD、合并 Windows 10/11 DWM 前缓冲刷新、合批高密度线框（GL_LINE_STRIP -> GL_LINES），并集成参考 Creo 9 保留模式架构的 512 MB GPU VBO 显存驻留缓存（实测 85.8 万面 01.stl 约 170 FPS，199.5 万面 95 MB 超大 07.stl 正常打开、约 82 FPS 并可无错保存）。
+默认已启用本地 32 位 OpenGL 硬件图形兼容层（i486_nt\obj\opengl32.dll，零修改磁盘原版 xtop.exe）与 4GB 大地址空间模式（i486_nt\obj\xtop_laa.exe，32 位 x86 架构理论极限，由 Win10\BuildXtopLaa.ps1 生成），自动解锁双屏硬件 OpenGL（RTX 3050）、将软件单缓冲 PFD 升级为硬件 ICD、合并 Windows 10/11 DWM 前缓冲刷新、合批高密度线框（GL_LINE_STRIP -> GL_LINES），并集成参考 Creo 9 保留模式架构的自适应 GPU VBO 显存驻留缓存（64 槽位，自动按本机物理内存、显卡显存与剩余 32 位虚拟地址空间动态分配至 1024 MB，支持 PROE_GL_VRAM_MB 手动指定最高 2048 MB，并内置实时 VA 防溢出自动淘汰保护）。
 如需临时回退至未启用图形优化的原版系统路径，可执行 ProE2001-Win10.exe --stock-gl（或 --no-laa 临时回退 2GB 原版 xtop.exe，或设置 PROE_GL_VBO=0 单独关闭 VBO 缓存）；如需输出 OpenGL 性能剖析日志，可执行 ProE2001-Win10.exe --gl-trace（日志位于 %LOCALAPPDATA%\ProE2001-W10\<会话>\gl_trace.log）。
 默认启动与配置目录为本目录下的 \configL（若 \configL 不存在则回退至 C:\Users\Administrator\Documents\ProE2001-2001280）。
 在原版“文件”菜单中打开模型或设置工作目录。建议先把整个项目复制到可写的短英文目录，保持装配引用的相对位置。

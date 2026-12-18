@@ -24,6 +24,9 @@ extern const unsigned int g_export_count;
 #define GL_STATIC_DRAW            0x88E4
 #define GL_COMPILE_AND_EXECUTE    0x1301
 #define GL_CLIENT_VERTEX_ARRAY_BIT 0x00000002
+#define GL_GPU_MEM_INFO_DEDICATED_NVX 0x9047
+#define GL_GPU_MEM_INFO_AVAIL_NVX     0x9049
+#define GL_VBO_FREE_MEMORY_ATI        0x87FB
 
 typedef unsigned int GLenum;
 typedef unsigned int GLuint;
@@ -41,6 +44,8 @@ typedef BOOL  (WINAPI *PFN_wglDeleteContext)(HGLRC);
 typedef PROC  (WINAPI *PFN_wglGetProcAddress)(LPCSTR);
 typedef BOOL  (WINAPI *PFN_wglSwapIntervalEXT)(int);
 typedef const GLubyte* (WINAPI *PFN_glGetString)(GLenum);
+typedef void  (WINAPI *PFN_glGetIntegerv)(GLenum, GLint*);
+typedef GLenum (WINAPI *PFN_glGetError)(void);
 typedef void  (WINAPI *PFN_glDrawBuffer)(GLenum);
 typedef void  (WINAPI *PFN_glReadBuffer)(GLenum);
 typedef void  (WINAPI *PFN_glFlush)(void);
@@ -141,6 +146,8 @@ static PFN_wglMakeCurrent    p_wglMakeCurrent    = NULL;
 static PFN_wglDeleteContext  p_wglDeleteContext  = NULL;
 static PFN_wglGetProcAddress p_wglGetProcAddress = NULL;
 static PFN_glGetString       p_glGetString       = NULL;
+static PFN_glGetIntegerv     p_glGetIntegerv     = NULL;
+static PFN_glGetError        p_glGetError        = NULL;
 static PFN_glDrawBuffer      p_glDrawBuffer      = NULL;
 static PFN_glReadBuffer      p_glReadBuffer      = NULL;
 static PFN_glFlush           p_glFlush           = NULL;
@@ -241,8 +248,7 @@ static int g_in_list = 0;
 static uint64_t g_cnt_line_flushes = 0, g_cnt_line_batched_verts = 0;
 
 /* Creo 9-inspired GPU VBO Retained-Mode Cache (zero 32-bit heap allocation!) */
-#define VBO_CACHE_SLOTS 32
-#define VBO_MAX_VRAM_BYTES (512u * 1024u * 1024u)
+#define VBO_CACHE_SLOTS 64
 #define VBO_CHUNK_TRIS 3500
 typedef struct {
     HGLRC rc;
@@ -256,7 +262,13 @@ typedef struct {
 } VboEntry;
 static VboEntry g_vbo_cache[VBO_CACHE_SLOTS];
 static GLfloat g_vbo_chunk[VBO_CHUNK_TRIS * 18];
-static uint32_t g_vbo_total_bytes = 0;
+static uint64_t g_vbo_total_bytes = 0;
+static uint64_t g_vbo_max_vram_bytes = 512ULL * 1024ULL * 1024ULL;
+static uint32_t g_opt_vram_mb_override = 0;
+static int      g_mem_budget_ready = 0;
+static uint32_t g_phys_ram_mb = 0, g_va_total_mb = 0, g_va_avail_mb = 0;
+static uint32_t g_gpu_total_mb = 0, g_gpu_avail_mb = 0;
+static uint64_t g_vbo_va_evicts = 0;
 static uint64_t g_vbo_use_seq = 0;
 static uint64_t g_vbo_hits = 0, g_vbo_misses = 0, g_vbo_tris_drawn = 0;
 static uint64_t g_qpc_vbo_draw = 0, g_qpc_vbo_upload = 0;
@@ -551,7 +563,14 @@ static void write_trace_report(void) {
     sb_str(&sb, " tris="); sb_u64(&sb, g_vbo_tris_drawn);
     sb_str(&sb, " draw_ms="); sb_ms(&sb, g_qpc_vbo_draw);
     sb_str(&sb, " upload_ms="); sb_ms(&sb, g_qpc_vbo_upload);
-    sb_str(&sb, " vram_kb="); sb_u64(&sb, (uint64_t)(g_vbo_total_bytes / 1024u)); sb_str(&sb, "\r\n");
+    sb_str(&sb, " vram_kb="); sb_u64(&sb, g_vbo_total_bytes >> 10); sb_str(&sb, "\r\n");
+    sb_str(&sb, "MemBudget:      phys_mb="); sb_u64(&sb, (uint64_t)g_phys_ram_mb);
+    sb_str(&sb, " va_total_mb="); sb_u64(&sb, (uint64_t)g_va_total_mb);
+    sb_str(&sb, " va_avail_mb="); sb_u64(&sb, (uint64_t)g_va_avail_mb);
+    sb_str(&sb, " gpu_total_mb="); sb_u64(&sb, (uint64_t)g_gpu_total_mb);
+    sb_str(&sb, " gpu_avail_mb="); sb_u64(&sb, (uint64_t)g_gpu_avail_mb);
+    sb_str(&sb, " vbo_budget_mb="); sb_u64(&sb, g_vbo_max_vram_bytes >> 20);
+    sb_str(&sb, " va_evicts="); sb_u64(&sb, g_vbo_va_evicts); sb_str(&sb, "\r\n");
     sb_str(&sb, "FacetList:      hits="); sb_u64(&sb, g_fl_hits);
     sb_str(&sb, " misses="); sb_u64(&sb, g_fl_misses);
     sb_str(&sb, " tris="); sb_u64(&sb, g_fl_tris_drawn);
@@ -648,6 +667,8 @@ static void ensure_real_gl_loaded(void) {
             p_wglDeleteContext  = (PFN_wglDeleteContext)GetProcAddress(g_real_gl, "wglDeleteContext");
             p_wglGetProcAddress = (PFN_wglGetProcAddress)GetProcAddress(g_real_gl, "wglGetProcAddress");
             p_glGetString       = (PFN_glGetString)GetProcAddress(g_real_gl, "glGetString");
+            p_glGetIntegerv     = (PFN_glGetIntegerv)GetProcAddress(g_real_gl, "glGetIntegerv");
+            p_glGetError        = (PFN_glGetError)GetProcAddress(g_real_gl, "glGetError");
             p_glDrawBuffer      = (PFN_glDrawBuffer)GetProcAddress(g_real_gl, "glDrawBuffer");
             p_glReadBuffer      = (PFN_glReadBuffer)GetProcAddress(g_real_gl, "glReadBuffer");
             p_glFlush           = (PFN_glFlush)GetProcAddress(g_real_gl, "glFlush");
@@ -779,6 +800,66 @@ static void vbo_evict_context(HGLRC rc) {
     }
 }
 
+static void compute_adaptive_vram_budget(void) {
+    if (g_mem_budget_ready || g_cur_pfd_is_sw) return;
+    g_mem_budget_ready = 1;
+
+    MEMORYSTATUSEX msx;
+    for (unsigned int k = 0; k < sizeof(msx); k++) ((BYTE*)&msx)[k] = 0;
+    msx.dwLength = sizeof(msx);
+    if (GlobalMemoryStatusEx(&msx)) {
+        g_phys_ram_mb = (uint32_t)(msx.ullTotalPhys >> 20);
+        g_va_total_mb = (uint32_t)(msx.ullTotalVirtual >> 20);
+        g_va_avail_mb = (uint32_t)(msx.ullAvailVirtual >> 20);
+    }
+
+    if (p_glGetString && p_glGetIntegerv && p_glGetError) {
+        const char* vendor = (const char*)p_glGetString(GL_VENDOR);
+        while (p_glGetError() != 0) {}
+        if (vendor && my_strstr_a(vendor, "NVIDIA")) {
+            GLint ded_kb = 0, avail_kb = 0;
+            p_glGetIntegerv(GL_GPU_MEM_INFO_DEDICATED_NVX, &ded_kb);
+            p_glGetIntegerv(GL_GPU_MEM_INFO_AVAIL_NVX, &avail_kb);
+            if (p_glGetError() == 0 && ded_kb > 0) {
+                g_gpu_total_mb = (uint32_t)ded_kb >> 10;
+                if (avail_kb > 0) g_gpu_avail_mb = (uint32_t)avail_kb >> 10;
+            }
+        } else if (vendor && (my_strstr_a(vendor, "ATI") || my_strstr_a(vendor, "AMD"))) {
+            GLint info[4] = { 0, 0, 0, 0 };
+            p_glGetIntegerv(GL_VBO_FREE_MEMORY_ATI, info);
+            if (p_glGetError() == 0 && info[0] > 0) {
+                g_gpu_avail_mb = (uint32_t)info[0] >> 10;
+                g_gpu_total_mb = g_gpu_avail_mb;
+            }
+        }
+        while (p_glGetError() != 0) {}
+    }
+
+    uint32_t budget_mb = 512u;
+    if (g_opt_vram_mb_override > 0u) {
+        budget_mb = g_opt_vram_mb_override;
+        if (budget_mb < 64u) budget_mb = 64u;
+        if (budget_mb > 2048u) budget_mb = 2048u;
+    } else if (g_va_total_mb > 0u && g_va_total_mb < 3000u) {
+        /* 2 GB non-LAA mode: keep conservative cap to protect 32-bit VA space */
+        budget_mb = 256u;
+    } else {
+        /* 4 GB LAA mode: scale dynamically from physical GPU VRAM & physical RAM */
+        uint32_t base_mb = (g_gpu_total_mb > 0u) ? (g_gpu_total_mb >> 2) : (g_phys_ram_mb >> 5);
+        if (g_gpu_avail_mb > 0u) {
+            uint32_t avail_cap = (g_gpu_avail_mb * 4u) / 10u;
+            if (avail_cap < base_mb) base_mb = avail_cap;
+        }
+        uint32_t ceiling_mb = 384u;
+        if (g_phys_ram_mb >= 16000u) ceiling_mb = 1024u;
+        else if (g_phys_ram_mb >= 8000u) ceiling_mb = 768u;
+        if (base_mb < 256u) base_mb = 256u;
+        if (base_mb > ceiling_mb) base_mb = ceiling_mb;
+        budget_mb = base_mb;
+    }
+    g_vbo_max_vram_bytes = (uint64_t)budget_mb * 1024ULL * 1024ULL;
+}
+
 static VboEntry* vbo_get_or_upload(HGLRC rc, const float* verts, int num_tris, int flat) {
     uint64_t h = hash_mesh_samples(verts, num_tris);
     int free_idx = -1;
@@ -791,15 +872,33 @@ static VboEntry* vbo_get_or_upload(HGLRC rc, const float* verts, int num_tris, i
         }
         if (free_idx < 0 && !e->vbo) free_idx = i;
     }
-    uint32_t need_bytes = (uint32_t)num_tris * 72u;
-    if (need_bytes > VBO_MAX_VRAM_BYTES) return NULL;
-    while (g_vbo_total_bytes + need_bytes > VBO_MAX_VRAM_BYTES) {
+
+    /* Live 32-bit Virtual Address Space pressure guard */
+    uint64_t eff_budget = g_vbo_max_vram_bytes;
+    int under_va_pressure = 0;
+    MEMORYSTATUSEX msx;
+    for (unsigned int k = 0; k < sizeof(msx); k++) ((BYTE*)&msx)[k] = 0;
+    msx.dwLength = sizeof(msx);
+    if (GlobalMemoryStatusEx(&msx)) {
+        uint32_t avail_mb = (uint32_t)(msx.ullAvailVirtual >> 20);
+        g_va_avail_mb = avail_mb;
+        if (avail_mb < 384u) return NULL;
+        if (avail_mb < 768u) {
+            uint64_t low_cap = 256ULL * 1024ULL * 1024ULL;
+            if (eff_budget > low_cap) { eff_budget = low_cap; under_va_pressure = 1; }
+        }
+    }
+
+    uint64_t need_bytes = (uint64_t)(uint32_t)num_tris * 72ULL;
+    if (need_bytes > eff_budget) return NULL;
+    while (g_vbo_total_bytes + need_bytes > eff_budget) {
         int lru = -1;
         for (int i = 0; i < VBO_CACHE_SLOTS; i++) {
             if (g_vbo_cache[i].vbo && (lru < 0 || g_vbo_cache[i].last_use < g_vbo_cache[lru].last_use)) lru = i;
         }
         if (lru < 0) break;
         vbo_evict_slot(lru);
+        if (under_va_pressure) g_vbo_va_evicts++;
         if (free_idx < 0) free_idx = lru;
     }
     if (free_idx < 0) {
@@ -1378,6 +1477,7 @@ BOOL WINAPI hook_wglMakeCurrent(HDC hdc, HGLRC hglrc) {
             }
             if (g_opt_vbo) {
                 resolve_vbo_exts();
+                compute_adaptive_vram_budget();
                 try_hook_drawmesh_vtable();
             }
             if (g_opt_timer1 && !g_timer1_active) {
@@ -1727,6 +1827,11 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpReserved) {
         if (GetEnvironmentVariableA("PROE_GL_VBO", val, sizeof(val)) > 0) {
             if (val[0] == '0') g_opt_vbo = 0;
             else if (val[0] == '1' && g_opt_enabled) g_opt_vbo = 1;
+        }
+        if (GetEnvironmentVariableA("PROE_GL_VRAM_MB", val, sizeof(val)) > 0) {
+            uint32_t mb = 0;
+            for (int k = 0; val[k] >= '0' && val[k] <= '9'; k++) mb = mb * 10u + (uint32_t)(val[k] - '0');
+            if (mb >= 64u) g_opt_vram_mb_override = mb;
         }
         if (GetEnvironmentVariableA("PROE_GL_VER12", val, sizeof(val)) > 0) {
             if (val[0] == '0') g_opt_ver12 = 0;

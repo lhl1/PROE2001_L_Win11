@@ -157,3 +157,9 @@
 - **完整导入 + 着色 + 选中高亮 + 取消 + 重画 + 旋转 + 保存 447.8 MB `07.prt.1`**：总耗时 **34.5 秒**，`EXIT_CODE = 0`，`std.out` 零错误。
 - **性能与显存实测**：平均着色帧耗时 **`12.19 ms/帧`（~82 FPS）**，`VBO_Cache` 46 命中 / 2 上传（绘制 9,576 万三角面仅耗时 `0.08 ms`，占用 `274 MB` VRAM），`glFlush(FRONT)` 合并 **8,985,874 次**仅耗时 `0.19 ms`。
 - **全量回归**：`--check`（`0`）、`--display-check`（`0`）、`VerifyGeometry.exe`（`PASS`，`SHA-256 = B179B153...`）、`core.sha256`（189/189，`0` 差异）全部通过。
+
+
+### 7.4 硬件自适应显存预算与 32 位 VA 实时防溢出保护
+- **32 位寻址物理边界**：`xtop.exe` 为 32 位 x86 可执行文件，单个进程可直接寻址的数学理论极限为 $2^{32} = 4\text{ GB}$；开启 `LARGEADDRESSAWARE` 后的 `xtop_laa.exe` 在 64 位 Windows 10/11 上已达到 32 位架构的完整 4 GB 上限。
+- **自适应 GPU VBO 预算（64 槽位）**：`opengl32_compat.c` 通过 `GlobalMemoryStatusEx` 与 `GL_NVX_gpu_memory_info`（`0x9047`/`0x9049`）/ `GL_ATI_meminfo`（`0x87FB`）自动读取物理内存、进程 VA 容量与物理显卡显存，在 4 GB LAA + 32 GB 物理内存 + 6 GB RTX 3050 环境下自动将显存缓存预算扩展至 **1,024 MB**（非 LAA 2 GB 模式下自动保守锁定 `256 MB`；支持 `PROE_GL_VRAM_MB` 手动覆盖 `64..2048 MB`）。
+- **实时 VA 压力保护**：每次 VBO 上传前检查实时 `ullAvailVirtual`，低于 `768 MB` 自动收缩预算并 LRU 淘汰旧缓存，低于 `384 MB` 跳过缓存直通绘制，确保显存缓存绝不会挤占 `xtop_laa.exe` 导致 OOM。

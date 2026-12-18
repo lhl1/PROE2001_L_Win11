@@ -166,6 +166,7 @@ EXPORTS
     InterlockedIncrement@4
     GetTickCount@0
     GetCurrentThreadId@0
+    GlobalMemoryStatusEx@4
 "@
 $u32Def = @"
 LIBRARY USER32.dll
