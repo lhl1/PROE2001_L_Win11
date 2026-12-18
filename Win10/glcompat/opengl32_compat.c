@@ -242,7 +242,7 @@ static uint64_t g_cnt_line_flushes = 0, g_cnt_line_batched_verts = 0;
 
 /* Creo 9-inspired GPU VBO Retained-Mode Cache (zero 32-bit heap allocation!) */
 #define VBO_CACHE_SLOTS 32
-#define VBO_MAX_VRAM_BYTES (256u * 1024u * 1024u)
+#define VBO_MAX_VRAM_BYTES (512u * 1024u * 1024u)
 #define VBO_CHUNK_TRIS 3500
 typedef struct {
     HGLRC rc;

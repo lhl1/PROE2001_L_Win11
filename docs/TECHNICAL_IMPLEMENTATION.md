@@ -133,3 +133,27 @@
    - `Win10\Verify\VerifyGeometry.exe`：退出码 `0`（9 零件 + 2 装配质量/体积/面积/重心/特征与 `baseline.txt` 散列 100% 相同）。
    - 优化版保存 `01.prt.1` 原版 J-Link `Inspect.class` 核验：`PASS`（结果摘要 SHA-256 `A4C359E431D219CE44CDDC62F05CA44254060FD41CA640920AA0237895C0EDCA`，2 特征、0 失败）。
    - `Win10\core.sha256`：189/189 原版核心文件 `mismatches = 0`。
+
+
+---
+
+## 第七章：Stage 5 — 200 万面级超大 STL（`07.stl`）4 GB 大地址空间与 512 MB VBO 适配
+
+### 7.1 故障现象与根因定位
+- 测试模型 `07.stl`（95.13 MB，**1,995,058 三角面**，约为 `01.stl` 的 2.32 倍）在原版 32 位 `xtop.exe` 下导入完成 `1,995,058` 面后即崩溃退出 `-1`。
+- 检查 `std.out` 与 `trail.txt` 定位出确切报错：
+  - `Serious error - out of virtual memory. Starting recovery attempt.`
+  - `Exception - code was -1073741819.`
+- 反汇编 `manage_memory`（`0x651000..0x65124b`）证实其底层调用标准 VC6 CRT `malloc`（`0x41ee46`），当 32 位虚拟地址空间耗尽返回 `NULL` 时触发 `0x6511d9` 报错。
+- 检查 `i486_nt\obj\xtop.exe` PE 头发现：`PE=0x100`，`Characteristics`（文件偏移 `0x116`）为 **`0x010F`**，未开启 `IMAGE_FILE_LARGE_ADDRESS_AWARE (0x0020)`，导致 32 位进程在 64 位 Windows 10/11 上被硬限制在 **2.0 GB** 虚拟地址空间（开启后可获得完整 **4.0 GB**）。同时确认 `xtop.exe` 唯一 `GlobalMemoryStatus` 调用点（`0x006D5C80`）使用无符号比较（`cmp`/`sbb`），不存在 >2 GB 有符号溢出。
+- 此外，`07.stl` 单份 VBO 占 `137.0 MB`（双份 `274 MB`），超过原先 `256 MB` 的 `VBO_MAX_VRAM_BYTES` 预算。
+
+### 7.2 零改动原版核心修复方案
+1. **`Win10/BuildXtopLaa.ps1`**：校验原版 `i486_nt\obj\xtop.exe` 的 SHA-256（`1BE08AD9...`）与 PE 头特征后，生成同目录独立副本 `i486_nt\obj\xtop_laa.exe`，仅翻转文件偏移 `0x116` 处 1 比特（`0x010F -> 0x012F`，代码字节 0 改动）。原版 `xtop.exe` 100% 原始保留，`core.sha256` 189/189 全通过。
+2. **启动器无感切换（`Win10/Run.cs`）**：`BatchFile()` 检测到 `i486_nt\obj\xtop_laa.exe` 存在时（未传 `--no-laa`），在会话临时 `proe2001.bat` 副本中自动切换调用 `xtop_laa.exe`。
+3. **显存预算扩容（`opengl32_compat.c`）**：`VBO_MAX_VRAM_BYTES` 提升至 `512 MB`。
+
+### 7.3 `07.stl`（1,995,058 面）端到端实测结果
+- **完整导入 + 着色 + 选中高亮 + 取消 + 重画 + 旋转 + 保存 447.8 MB `07.prt.1`**：总耗时 **34.5 秒**，`EXIT_CODE = 0`，`std.out` 零错误。
+- **性能与显存实测**：平均着色帧耗时 **`12.19 ms/帧`（~82 FPS）**，`VBO_Cache` 46 命中 / 2 上传（绘制 9,576 万三角面仅耗时 `0.08 ms`，占用 `274 MB` VRAM），`glFlush(FRONT)` 合并 **8,985,874 次**仅耗时 `0.19 ms`。
+- **全量回归**：`--check`（`0`）、`--display-check`（`0`）、`VerifyGeometry.exe`（`PASS`，`SHA-256 = B179B153...`）、`core.sha256`（189/189，`0` 差异）全部通过。

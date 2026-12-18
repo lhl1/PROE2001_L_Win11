@@ -42,7 +42,8 @@ Pro/ENGINEER 2001 是一款诞生于 2001 年的精密工业 CAD 软件，在现
 3. **按上下文追踪的 DWM 前缓冲刷新合并**：将 `GL_FRONT` 下 386.7 万次零散 `glFlush()` 按 16 ms 周期合并，并在 `GetMessage`/`PeekMessage`/`SwapBuffers`/`glDrawBuffer`/`glClear`/`glLogicOp`/`glReadPixels`/`wglMakeCurrent` 前强制尾刷，零残影、零漏绘。
 4. **修复 25 年历史级 `GL_VERSION` 解析缺陷（揭开“老 XP 更流畅”之谜）**：`xtop.exe`（`0x4585b7`/`0x5b1791`）仅识别 `"1.1"`/`"1.2"`，将现代驱动 `"4.6.0"` 误判为 OpenGL 1.0。返回 `"1.2.0 NVIDIA Compat"` 重新解锁 `0x45ACC0` 高速路径、`glPolygonOffset` 与硬件纹理对象。
 5. **状态安全 `GL_LINE_STRIP -> GL_LINES` 顶点数组合批器 + 1 ms 多媒体时钟**：将 386.7 万次线框绘制合批为 1.06 万次 `glDrawArrays(GL_LINES)`，`glEnd` 耗时从 `80.57 ms` 降至 `0.12 ms`（提速 620×）。
-6. **参考 Creo 9.0.2.0 的 GPU VBO 显存驻留缓存（`0x45ACC0` 6 字节内存跳板）**：在运行时内存中（磁盘 `xtop.exe` 零改动）对 `0x45ACC0` 建立 11 字节安全跳板，将静态三角网格以 252 KB 静态分块流式上传至 GPU VRAM（32 槽位 LRU，256 MB 显存上限，零 32 位进程堆分配），严格复刻 `(v0, v2, v1)` 绕序与平面/平滑法线，64 位 FNV-1a 采样哈希自动失效重建。
+6. **参考 Creo 9.0.2.0 的 GPU VBO 显存驻留缓存（`0x45ACC0` 6 字节内存跳板）**：在运行时内存中（磁盘 `xtop.exe` 零改动）对 `0x45ACC0` 建立 11 字节安全跳板，将静态三角网格以 252 KB 静态分块流式上传至 GPU VRAM（32 槽位 LRU，512 MB 显存上限，零 32 位进程堆分配），严格复刻 `(v0, v2, v1)` 绕序与平面/平滑法线，64 位 FNV-1a 采样哈希自动失效重建。
+7. **4 GB 大地址空间超大模型适配（`Win10/BuildXtopLaa.ps1` -> `xtop_laa.exe`）**：针对 200 万面级超大 STL（如 `07.stl`，95.13 MB，1,995,058 三角面）突破原版 2 GB 虚拟内存上限崩溃（`Serious error - out of virtual memory`）的问题，在不改动原版 `xtop.exe` 的前提下生成独立副本 `i486_nt\obj\xtop_laa.exe`（仅翻转 PE 头 `0x116` 处 1 比特 `IMAGE_FILE_LARGE_ADDRESS_AWARE`，代码字节 0 改动），实测 199.5 万面 `07.stl` 正常打开、约 **82 FPS** 流畅渲染并无错保存 447.8 MB `.prt.1`。
 
 ---
 
@@ -55,9 +56,10 @@ Pro/ENGINEER 2001 是一款诞生于 2001 年的精密工业 CAD 软件，在现
    - `config.pro` 与 `text\config.pro`（默认快捷键与配置）
    - `Win10\` 目录
    - `使用说明.txt`
-2. 如原版 `i486_nt\nms\nmsd.exe` 在 Win10/11 下启动即退，运行一次以下脚本，从你本地的原版 `nmsd.exe` 生成兼容名称服务 `Win10\nmsd_2001280.exe`（仅修改偏移 `0xE520` 处的 4 字节等待超时参数为 `604800` 秒）：
+2. 如原版 `i486_nt\nms\nmsd.exe` 在 Win10/11 下启动即退，以及需启用 4 GB 大地址空间支持 200 万面级超大 STL，运行一次以下两条脚本（均基于你本地的原版文件生成独立副本，不改动原版核心）：
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\Win10\BuildNms.ps1
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Win10\BuildXtopLaa.ps1
    ```
 3. 直接双击根目录的 **`ProE2001-Win10.exe`** 启动即可。窗口标题栏将显示 `Pro/ENGINEER 2001 [LHL | github.com/lhl1/PROE2001_L_Win11]`。
 
@@ -67,6 +69,7 @@ Pro/ENGINEER 2001 是一款诞生于 2001 年的精密工业 CAD 软件，在现
 | --- | --- |
 | `ProE2001-Win10.exe` | 默认启用全部硬件加速与优化（双屏硬件 OpenGL + DWM 合并 + 线批 + GPU VBO） |
 | `ProE2001-Win10.exe --stock-gl` | 一键透传回退至未启用图形优化的原版系统 OpenGL 路径 |
+| `ProE2001-Win10.exe --no-laa` | 临时回退至原版 2 GB 地址空间 `xtop.exe` |
 | `ProE2001-Win10.exe --gl-trace` | 输出详细 OpenGL 性能剖析日志至 `%LOCALAPPDATA%\ProE2001-W10\<会话>\gl_trace.log` |
 | `ProE2001-Win10.exe --check` | 自动执行版本、装配、工程图与光栅转换自检 |
 | `ProE2001-Win10.exe --display-check` | 自动执行带图形界面的样件打开/保存/退出回放自检 |

@@ -27,6 +27,7 @@ internal static partial class Launcher
     static bool test;
     static bool glCompat = true;
     static bool glTrace = false;
+    static bool useLaa = true;
     static readonly string[] samples = {"exercise1_1.prt","exercise1_2.prt","exercise1.asm"};
 
     [DllImport("kernel32.dll", CharSet=CharSet.Unicode)]

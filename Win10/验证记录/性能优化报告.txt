@@ -124,3 +124,19 @@ VBO 缓存实测 (S4C_TRACE)     | —                        | —             
    - 运行窗口标题栏：通过 opengl32.dll 内存 IAT 拦截 SetWindowTextA/W，在主窗口标题栏自动显示「Pro/ENGINEER 2001 [LHL]」（实测截图确认显示 `01 (活动的) - Pro/ENGINEER 2001 [LHL]` 与 `EXERCISE1_1 (活动的) - Pro/ENGINEER 2001 [LHL]`，磁盘原版 xtop.exe 零改动）。
    - 启动器 PE 文件属性与日志：ProE2001-Win10.exe 详细信息已写入 CompanyName=LHL、ProductName=Pro/ENGINEER 2001 Win10 (LHL)、LegalCopyright=LHL，运行日志与弹窗标题均带 LHL 署名。
    - 回归验证：S4C_LHL_CHECK（TOTAL_MS 11,302 ms、滑块 15 ms、PASS）、VisualAB 截图、--check（0）、--display-check（0）、VerifyGeometry.exe（0）、core.sha256（189/189，0 差异）全部通过。
+
+
+九、Stage 5 超大模型（200 万面级 07.stl）4GB 大地址空间与 512MB VBO 适配（2026-12-18 17:10）
+
+1. 根因定位（07.stl：95.13 MB，1,995,058 三角面）：
+   - 原版 i486_nt\obj\xtop.exe 的 PE Characteristics 为 0x010F（未置位 IMAGE_FILE_LARGE_ADDRESS_AWARE = 0x0020），在 64 位 Windows 10/11 上仍被硬限制在 2 GB 虚拟地址空间。
+   - 07.stl 在导入完成 1,995,058 面后，于 manage_memory (0x6511d9 -> VC6 malloc 0x41ee46) 触碰 2 GB 虚拟内存上限，报告「Serious error - out of virtual memory. / Exception -1073741819」并退出 -1。
+   - 同时 07.stl 单份 VBO 占 137.0 MB（双份 274 MB），超过 Stage 4C 原设 256 MB 显存上限。
+2. 零改动原版核心修复方案：
+   - 新增 Win10\BuildXtopLaa.ps1：校验原版 xtop.exe SHA-256 与 PE 偏移后，生成独立副本 i486_nt\obj\xtop_laa.exe，仅翻转 PE 头 0x116 处 1 个比特（0x010F -> 0x012F，代码字节 0 改动），解锁 64 位 Windows 下完整 4 GB 虚拟地址空间；原版 xtop.exe 保持 100% 原始不变。
+   - 启动器 Win10\Run.cs 默认优先在会话副本脚本中调用 xtop_laa.exe（支持 --no-laa 回退原版 2GB xtop.exe）。
+   - opengl32_compat.c 将 VBO_MAX_VRAM_BYTES 由 256 MB 提升至 512 MB。
+3. 07.stl（1,995,058 面）端到端实测验收（全部 PASS）：
+   - 完整导入 1,995,058 面、着色、高亮/取消、重画、旋转并保存 447.8 MB 的 07.prt.1，总耗时 34.5 秒，EXIT_CODE = 0，std.out 零错误。
+   - 真实着色帧耗时 12.19 ms/帧（~82 FPS），VBO_Cache 46 命中 / 2 上传（9,576 万面仅耗时 0.08 ms，274 MB VRAM），glFlush(FRONT) 合并 8,985,874 次仅耗时 0.19 ms。
+   - --check（0）、--display-check（0）、VerifyGeometry.exe（PASS，SHA-256 = B179B15338CAA3160FA6F53942CEB6F9DC6A19412F22337C10B7D727409F9DA7）、Win10\core.sha256（189/189，0 差异）全部通过。

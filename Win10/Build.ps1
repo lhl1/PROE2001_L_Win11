@@ -2,6 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 & "$PSScriptRoot\BuildNms.ps1"
+& "$PSScriptRoot\BuildXtopLaa.ps1"
 & "$PSScriptRoot\glcompat\BuildGlCompat.ps1"
 foreach ($record in Get-Content -LiteralPath "$PSScriptRoot\core.sha256" -Encoding UTF8) {
     $name = $record.Substring(66)

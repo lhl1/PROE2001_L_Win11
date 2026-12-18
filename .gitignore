@@ -8,6 +8,8 @@ license.dat
 *.drw
 *.drw.*
 xtop.exe
+xtop_laa.exe
+i486_nt/obj/xtop_laa.exe
 nmsd.exe
 Win10/nmsd_2001280.exe
 Win10/ptc-image.txt

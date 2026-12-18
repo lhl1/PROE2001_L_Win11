@@ -23,26 +23,38 @@ internal static partial class Launcher
     static string BatchFile()
     {
         string original=Path.Combine(root,@"bin\proe2001.bat");
-        string helper=Path.Combine(root,@"bin\i486_nt_ptc_setvars.exe");
-        string vars=Path.Combine(runDir,"ptc_setvars.bat");
-        using(var p=Process.Start(Command(helper,original+" proe2001 bat",runDir))) {
-            if(!p.WaitForExit(5000)) { if(!p.HasExited)p.Kill(); throw new IOException("目录助手超时。"); }
-            if(p.ExitCode==0 && File.Exists(vars)) {
-                foreach(string line in File.ReadAllLines(vars,Encoding.Default))
-                    if(String.Equals(line.Trim(),"set PRODIR="+root,StringComparison.OrdinalIgnoreCase)) {
-                        Log("原版目录检测正常，使用 bin\\proe2001.bat。");
-                        return original;
-                    }
+        string laaExe=Path.Combine(machine,@"obj\xtop_laa.exe");
+        bool wantLaa=useLaa && File.Exists(laaExe);
+        if (!wantLaa) {
+            string helper=Path.Combine(root,@"bin\i486_nt_ptc_setvars.exe");
+            string vars=Path.Combine(runDir,"ptc_setvars.bat");
+            using(var p=Process.Start(Command(helper,original+" proe2001 bat",runDir))) {
+                if(!p.WaitForExit(5000)) { if(!p.HasExited)p.Kill(); throw new IOException("目录助手超时。"); }
+                if(p.ExitCode==0 && File.Exists(vars)) {
+                    foreach(string line in File.ReadAllLines(vars,Encoding.Default))
+                        if(String.Equals(line.Trim(),"set PRODIR="+root,StringComparison.OrdinalIgnoreCase)) {
+                            Log("原版目录检测正常，使用 bin\\proe2001.bat。");
+                            return original;
+                        }
+                }
             }
         }
-        // Non-elevated sessions may open the program without being able to list D:\.
-        // Keep the original commands. Correct just PRODIR in a per-session copy.
+        // Keep the original commands. Correct PRODIR (and optionally switch to 4GB LAA xtop_laa) in a per-session copy.
         string script=File.ReadAllText(original,Encoding.ASCII);
         const string call="call ptc_setvars.bat";
         if(!script.Contains(call))throw new IOException("原批处理版本不符。");
+        script=script.Replace(call,call+"\r\nset \"PRODIR=%W10_ROOT%\"");
+        if (wantLaa) {
+            const string xtopCmd="\"%PRO_DIRECTORY%\\%MC%\\obj\\xtop\"";
+            if (script.Contains(xtopCmd)) {
+                script=script.Replace(xtopCmd,"\"%PRO_DIRECTORY%\\%MC%\\obj\\xtop_laa\"");
+                Log("大地址空间 4GB 模式已启用 (xtop_laa.exe)。");
+            }
+        } else {
+            Log("原目录助手未返回正确路径。仅在本次批处理副本中补入 PRODIR。");
+        }
         string copy=Path.Combine(runDir,"proe2001.bat");
-        File.WriteAllText(copy,script.Replace(call,call+"\r\nset \"PRODIR=%W10_ROOT%\""),Encoding.ASCII);
-        Log("原目录助手未返回正确路径。仅在本次批处理副本中补入 PRODIR。");
+        File.WriteAllText(copy,script,Encoding.ASCII);
         return copy;
     }
     static void Launch(string arguments,string folder)
@@ -148,12 +160,14 @@ internal static partial class Launcher
                     "- 双屏原生硬件 OpenGL 解锁 & 硬件 ICD PFD 升级\r\n" +
                     "- Windows 10/11 DWM 前缓冲刷新合并 & 线框合批\r\n" +
                     "- Creo 9 启发的 GPU VBO 显存驻留缓存 (~170 FPS)\r\n" +
+                    "- 4GB 大地址空间模式 (xtop_laa.exe，支持 200 万面级超大 STL)\r\n" +
                     "- 零改动磁盘原版 xtop.exe，内置默认快捷键 config.pro",
                     "Pro/ENGINEER 2001 [LHL]", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 0;
             }
             if(a=="--stock-gl") glCompat=false;
             else if(a=="--gl-trace") glTrace=true;
+            else if(a=="--no-laa") useLaa=false;
             else rest.Add(a);
         }
         args = rest.ToArray();
